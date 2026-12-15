@@ -1,0 +1,422 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrasi Kabupaten Cianjur</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #164e63;
+            color: white;
+            padding: 25px 6%;
+        }
+
+        header h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #dbeafe;
+        }
+
+        nav {
+            background: #0e7490;
+            padding: 13px 6%;
+            color: white;
+        }
+
+        .container {
+            padding: 25px 6%;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(180px, 1fr)
+            );
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+            border-left: 5px solid #0891b2;
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            color: #164e63;
+            margin-top: 12px;
+            font-size: 25px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            margin-bottom: 15px;
+            color: #164e63;
+        }
+
+        #map {
+            height: 480px;
+            width: 100%;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th {
+            background: #164e63;
+            color: white;
+        }
+
+        tr:hover {
+            background: #ecfeff;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #164e63;
+            color: white;
+        }
+
+        #status {
+            margin: 12px 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        @media(max-width: 600px) {
+            header h1 {
+                font-size: 21px;
+            }
+
+            #map {
+                height: 350px;
+            }
+
+            .container {
+                padding: 18px 4%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>ADMINISTRASI KABUPATEN CIANJUR</h1>
+    <p>Provinsi Jawa Barat, Indonesia</p>
+</header>
+
+<nav>
+    Beranda &nbsp; | &nbsp; Peta Wilayah &nbsp; | &nbsp;
+    Data Kecamatan
+</nav>
+
+<div class="container">
+
+    <div class="cards">
+        <div class="card">
+            <h3>Nama Wilayah</h3>
+            <h2>Cianjur</h2>
+        </div>
+
+        <div class="card">
+            <h3>Provinsi</h3>
+            <h2>Jawa Barat</h2>
+        </div>
+
+        <div class="card">
+            <h3>Tingkat Administrasi</h3>
+            <h2>Kabupaten</h2>
+        </div>
+
+        <div class="card">
+            <h3>Data Kecamatan</h3>
+            <h2 id="jumlah">Memuat...</h2>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Peta Administrasi Kabupaten Cianjur</h2>
+        <p>Menampilkan batas wilayah Kabupaten dan kecamatan.</p>
+        <div id="status">Sedang memuat data peta...</div>
+        <div id="map"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Daftar Kecamatan</h2>
+
+        <input
+            type="text"
+            id="cari"
+            placeholder="Cari nama kecamatan..."
+        >
+
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Kecamatan</th>
+                </tr>
+            </thead>
+
+            <tbody id="daftar">
+                <tr>
+                    <td colspan="2">Memuat data...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<footer>
+    <p>© 2026 Administrasi Wilayah Kabupaten Cianjur</p>
+    <p>Data peta: geoBoundaries | Peta dasar: OpenStreetMap</p>
+</footer>
+
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Membuat peta
+    const map = L.map('map').setView([-6.82, 107.14], 10);
+
+    L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution: '&copy; OpenStreetMap'
+        }
+    ).addTo(map);
+
+    let kecamatan = [];
+    let batasLayer;
+
+    // Warna batas wilayah
+    const styleWilayah = {
+        color: '#0891b2',
+        weight: 2,
+        fillColor: '#67e8f9',
+        fillOpacity: 0.25
+    };
+
+    // Mengambil data GeoJSON dari geoBoundaries
+    async function ambilData() {
+        const status = document.getElementById('status');
+
+        try {
+            // Data batas Kabupaten
+            const kabMeta = await fetch(
+                'https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/'
+            );
+
+            if (!kabMeta.ok) throw new Error('Metadata kabupaten gagal');
+
+            const kabInfo = await kabMeta.json();
+
+            const kabURL = kabInfo.gjDownloadURL;
+
+            const kabResponse = await fetch(kabURL);
+
+            if (!kabResponse.ok) throw new Error('GeoJSON kabupaten gagal');
+
+            const kabData = await kabResponse.json();
+
+            // Cari Kabupaten Cianjur
+            const cianjur = kabData.features.filter(feature => {
+                const p = feature.properties;
+                return (
+                    String(p.shapeName || '')
+                    .toLowerCase()
+                    .includes('cianjur')
+                );
+            });
+
+            if (!cianjur.length) {
+                throw new Error('Kabupaten Cianjur tidak ditemukan');
+            }
+
+            // Tampilkan batas Kabupaten
+            L.geoJSON(cianjur, {
+                style: {
+                    color: '#164e63',
+                    weight: 4,
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.12
+                },
+                onEachFeature: (feature, layer) => {
+                    layer.bindPopup(
+                        '<b>Kabupaten Cianjur</b><br>Jawa Barat'
+                    );
+                }
+            }).addTo(map);
+
+            // Ambil data kecamatan (ADM3)
+            const kecMeta = await fetch(
+                'https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM3/'
+            );
+
+            if (!kecMeta.ok) throw new Error('Metadata kecamatan gagal');
+
+            const kecInfo = await kecMeta.json();
+
+            const kecResponse = await fetch(kecInfo.gjDownloadURL);
+
+            if (!kecResponse.ok) throw new Error('GeoJSON kecamatan gagal');
+
+            const kecData = await kecResponse.json();
+
+            // Filter kecamatan yang induknya Kabupaten Cianjur
+            kecamatan = kecData.features.filter(feature => {
+                const p = feature.properties || {};
+
+                const induk = String(
+                    p.ADM2_NAME || p.shapeName_2 || ''
+                ).toLowerCase();
+
+                return induk.includes('cianjur');
+            });
+
+            if (!kecamatan.length) {
+                throw new Error(
+                    'Data kecamatan tidak ditemukan. Periksa atribut induk GeoJSON.'
+                );
+            }
+
+            // Tampilkan batas kecamatan
+            batasLayer = L.geoJSON(kecamatan, {
+                style: styleWilayah,
+
+                onEachFeature: (feature, layer) => {
+                    const nama =
+                        feature.properties.shapeName || 'Tidak diketahui';
+
+                    layer.bindPopup(
+                        '<b>Kecamatan ' + nama + '</b><br>' +
+                        'Kabupaten Cianjur, Jawa Barat'
+                    );
+
+                    layer.bindTooltip(nama);
+                }
+            }).addTo(map);
+
+            map.fitBounds(batasLayer.getBounds());
+
+            tampilkanDaftar();
+
+            document.getElementById('jumlah').textContent =
+                kecamatan.length;
+
+            status.textContent =
+                'Data batas wilayah berhasil dimuat.';
+
+        } catch (error) {
+            console.error(error);
+
+            status.textContent =
+                'Gagal memuat data: ' + error.message +
+                '. Periksa koneksi internet atau struktur data GeoJSON.';
+        }
+    }
+
+    // Menampilkan daftar kecamatan
+    function tampilkanDaftar() {
+        const tbody = document.getElementById('daftar');
+
+        const kata = document.getElementById('cari')
+            .value.toLowerCase();
+
+        const hasil = kecamatan.filter(feature =>
+            String(feature.properties.shapeName || '')
+            .toLowerCase().includes(kata)
+        );
+
+        tbody.innerHTML = '';
+
+        hasil.forEach((feature, index) => {
+            const nama = feature.properties.shapeName;
+
+            const tr = document.createElement('tr');
+
+            const tdNo = document.createElement('td');
+            tdNo.textContent = index + 1;
+
+            const tdNama = document.createElement('td');
+            tdNama.textContent = nama;
+
+            tr.appendChild(tdNo);
+            tr.appendChild(tdNama);
+
+            tbody.appendChild(tr);
+        });
+
+        if (hasil.length === 0) {
+            tbody.innerHTML =
+                '<tr><td colspan="2">Data tidak ditemukan</td></tr>';
+        }
+    }
+
+    document.getElementById('cari').addEventListener(
+        'input',
+        tampilkanDaftar
+    );
+
+    // Jalankan program
+    ambilData();
+</script>
+
+</body>
+</html>
